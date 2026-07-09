@@ -1,32 +1,69 @@
-# CR_Extended
+# CR-Extended
 
-Extending the confidence-region project from 2D spatial fields to general-dimensional fields, with particular focus on the 3D case.
+This repository contains code for extending confidence-region simulations from two-dimensional spatial fields to general-dimensional spatial fields, with particular focus on the three-dimensional case.
 
-## Repository structure
+The code implements synthetic signal generation, smoothed Gaussian noise fields, threshold-boundary interpolation, Hausdorff distance calculations, and bootstrap-based empirical coverage experiments.
 
-```text
-CR_Extended/
-├── README.md
-├── requirements.txt
-├── pyproject.toml
-├── src/
-│   └── cr_extended/
-│       ├── signals.py       # true signal fields
-│       ├── noise.py         # FWHM conversion, Gaussian noise, simulated instances
-│       ├── boundaries.py    # boundary detection and contour interpolation
-│       ├── metrics.py       # Hausdorff distances
-│       ├── bootstrap.py     # Bowring and Hausdorff bootstrap methods
-│       └── experiments.py   # reusable experiment runners
-├── scripts/
-│   └── run_3d_coverage_experiment.py
-├── tests/
-└── results/
-    └── figures/
-```
+## Contents
 
-## Data convention
+* [`scripts/run_3d_coverage_experiment.py`](scripts/run_3d_coverage_experiment.py)
+  Command-line script for running the main 3D empirical coverage experiment.
 
-Throughout the code, spatial fields are stored as NumPy arrays using the following convention:
+* [`src/cr_extended/`](src/cr_extended/)
+  Source code for the reusable simulation and confidence-region functions.
+
+  * [`signals.py`](src/cr_extended/signals.py)
+    Functions for generating true signal fields, including ball/circle signals and gradient signals.
+
+  * [`noise.py`](src/cr_extended/noise.py)
+    Utilities for FWHM conversion, smoothed Gaussian noise generation, and simulated subject-level observations.
+
+  * [`boundaries.py`](src/cr_extended/boundaries.py)
+    Boundary detection and linear contour interpolation for threshold sets.
+
+  * [`metrics.py`](src/cr_extended/metrics.py)
+    Directed and symmetric Hausdorff distance calculations for point clouds.
+
+  * [`bootstrap.py`](src/cr_extended/bootstrap.py)
+    Bootstrap procedures for Bowring-style confidence bands and Hausdorff-distance confidence regions.
+
+  * [`experiments.py`](src/cr_extended/experiments.py)
+    Reusable experiment runners for empirical coverage simulations.
+
+* [`tests/`](tests/)
+  Unit tests for the core package functions.
+
+## Mathematical Summary
+
+The aim of the project is to study empirical coverage of confidence regions for threshold boundaries of spatial fields.
+
+Given a spatial signal field (\mu) and threshold (c), the target boundary is approximately
+
+[
+\partial A_c = {s : \mu(s) = c}.
+]
+
+For each simulation repeat, the code generates subject-level observations of the form
+
+[
+Y_i(s) = \mu(s) + \varepsilon_i(s),
+]
+
+where the noise fields (\varepsilon_i) are spatially smoothed Gaussian fields. The sample mean field is then used to estimate the threshold boundary.
+
+The repository currently compares two bootstrap-based approaches:
+
+1. **Bowring-style bootstrap**
+   Constructs confidence bands over the estimated threshold boundary.
+
+2. **Hausdorff bootstrap**
+   Uses bootstrap estimates of directed Hausdorff distance between boundaries.
+
+The empirical coverage is estimated by repeating the experiment many times and checking whether the true boundary is covered by the bootstrap confidence region.
+
+## Data Convention
+
+Spatial fields are stored as NumPy arrays using the convention
 
 ```python
 field.shape == (N1, N2, ..., Nd)
@@ -34,7 +71,7 @@ field.shape == (N1, N2, ..., Nd)
 
 where `d` is the spatial dimension.
 
-A collection of subject-level observations is stored as:
+A collection of subject-level observations is stored as
 
 ```python
 instances.shape == (n_subject, N1, N2, ..., Nd)
@@ -50,7 +87,32 @@ boundary_points.shape == (n_points, d)
 
 ## Installation
 
-Create and activate a virtual environment, then install the dependencies:
+Clone the repository:
+
+```bash
+git clone https://github.com/railtonjamesl-collab/CR_Extended.git
+cd CR_Extended
+```
+
+Create and activate a virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+On macOS/Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+On Windows:
+
+```bash
+.venv\Scripts\activate
+```
+
+Install the dependencies:
 
 ```bash
 pip install -r requirements.txt
@@ -62,32 +124,71 @@ For editable package-style imports, run:
 pip install -e .
 ```
 
-## Running the 3D experiment
+## Running the 3D Coverage Experiment
 
-From the repository root:
+From the repository root, run:
 
 ```bash
 python scripts/run_3d_coverage_experiment.py
 ```
 
-The script saves figures to:
+The script prints a table of empirical coverage results and saves the coverage plot to
 
 ```text
-results/figures/
+results/figures/3d_coverage_experiment.png
 ```
 
-## Main parameters
+## Example Usage
 
-| Parameter | Meaning |
-|---|---|
-| `field_shape` | Shape of the spatial field, e.g. `(100, 100, 100)` |
-| `n_subject` | Number of subjects, or a list/array of sample sizes |
-| `threshold` | Boundary/excursion threshold |
-| `boot_rep` | Number of bootstrap repetitions |
-| `signal_type` | Either `"circle"` or `"gradient"` |
-| `alpha` | Significance level |
-| `repeat` | Number of repeated simulations |
+The main experiment runner can also be imported directly:
+
+```python
+from cr_extended.experiments import run_3d_coverage_experiment
+
+df = run_3d_coverage_experiment(
+    field_shape=(100, 100, 100),
+    n_subject=[20, 50, 100],
+    threshold=2,
+    boot_rep=500,
+    signal_type="circle",
+    alpha=0.10,
+    repeat=100,
+)
+
+print(df)
+```
+
+## Main Parameters
+
+| Parameter     | Meaning                                                   |
+| ------------- | --------------------------------------------------------- |
+| `field_shape` | Shape of the spatial field, for example `(100, 100, 100)` |
+| `n_subject`   | Number of subjects, or a list/array of sample sizes       |
+| `threshold`   | Boundary/excursion threshold (c)                          |
+| `boot_rep`    | Number of bootstrap repetitions                           |
+| `signal_type` | Signal type; currently `"circle"` or `"gradient"`         |
+| `alpha`       | Significance level                                        |
+| `repeat`      | Number of repeated simulations                            |
+| `signal_fwhm` | FWHM used to smooth the true signal                       |
+| `noise_fwhm`  | FWHM used to smooth the simulated noise                   |
+| `noise_scale` | Scale of the Gaussian noise                               |
+| `radius`      | Radius of the ball signal when `signal_type="circle"`     |
+| `magnitude`   | Signal magnitude inside the ball signal                   |
+| `min_sig`     | Minimum value for the gradient signal                     |
+| `max_sig`     | Maximum value for the gradient signal                     |
+| `random_seed` | Optional random seed for reproducibility                  |
+| `verbose`     | Whether to print progress during the experiment           |
+
+## Requirements
+
+The project uses the following Python packages:
+
+* `numpy`
+* `scipy`
+* `matplotlib`
+* `pandas`
+* `pytest`
 
 ## Notes
 
-Generated files, cache files, and local environments should not be committed to Git. See `.gitignore`.
+Generated figures, cache files, virtual environments, and other local outputs should not be committed to Git. See [`.gitignore`](.gitignore) for the ignored files and folders.
