@@ -35,31 +35,44 @@ The code implements synthetic signal generation, smoothed Gaussian noise fields,
 
 ## Mathematical Summary
 
-The aim of the project is to study empirical coverage of confidence regions for threshold boundaries of spatial fields.
+The project studies empirical coverage of confidence regions for threshold boundaries of spatial fields.
 
-Given a spatial signal field (\mu) and threshold (c), the target boundary is approximately
+Let `mu` be the true spatial signal and let `c` be a fixed threshold. The target set is
 
-[
+$$
+A_c = {s : \mu(s) \geq c}.
+$$
+
+The target boundary is
+
+$$
 \partial A_c = {s : \mu(s) = c}.
-]
+$$
 
-For each simulation repeat, the code generates subject-level observations of the form
+For each simulation repeat, the code generates subject-level observations
 
-[
+$$
 Y_i(s) = \mu(s) + \varepsilon_i(s),
-]
+$$
 
-where the noise fields (\varepsilon_i) are spatially smoothed Gaussian fields. The sample mean field is then used to estimate the threshold boundary.
+where `epsilon_i` is a spatially smoothed Gaussian noise field.
 
-The repository currently compares two bootstrap-based approaches:
+The sample mean field is
 
-1. **Bowring-style bootstrap**
-   Constructs confidence bands over the estimated threshold boundary.
+$$
+\hat{\mu}(s) = \frac{1}{n}\sum_{i=1}^{n}Y_i(s).
+$$
 
-2. **Hausdorff bootstrap**
-   Uses bootstrap estimates of directed Hausdorff distance between boundaries.
+The estimated threshold set is
 
-The empirical coverage is estimated by repeating the experiment many times and checking whether the true boundary is covered by the bootstrap confidence region.
+$$
+\hat{A}_c = {s : \hat{\mu}(s) \geq c}.
+$$
+
+The estimated boundary is then obtained by interpolating the contour where the sample mean field crosses the threshold `c`.
+
+The repository currently focuses on bootstrap-based confidence regions for this estimated boundary. Empirical coverage is estimated by repeating the simulation many times and checking whether the true boundary is contained in the bootstrap confidence region.
+
 
 ## Data Convention
 
